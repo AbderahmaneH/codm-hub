@@ -19,7 +19,8 @@ const csp = [
   "font-src 'self'",
   `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace(/^https/, "wss")}${isDev ? " ws:" : ""}`,
   "worker-src 'self' blob:",
-  "frame-src 'none'",
+  // TikTok's embed player, for clips
+  "frame-src https://www.tiktok.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",

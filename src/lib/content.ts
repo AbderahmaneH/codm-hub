@@ -46,7 +46,7 @@ export const CONTENT_GROUPS: ContentGroup[] = [
   page("tier-list", "Tier list", "Meta report", "Weapon tier list", "Our community's ranking of the current meta. Staff update it after each balance patch."),
   page("clans", "Clans", "Recruitment", "Clan directory", "Clans looking for members. Filter by region, then reach out to the contact listed."),
   page("lfg", "LFG", "Looking for group", "Find teammates", "Posts disappear after 24 hours. Say what you need, when you play and how to reach you."),
-  page("clips", "Clips", "Highlights", "Clips", "Upload a clip of up to 30 seconds or link a YouTube or TikTok video. The most upvoted clip of the last 7 days becomes Clip of the Week."),
+  page("clips", "Clips", "Highlights", "Clips", "Share your best play from TikTok and watch it right here. Clips stay up for 7 days; the most upvoted one is Clip of the Week."),
   page("tournaments", "Tournaments", "Compete", "Tournaments", "Community tournaments and scrim nights. Register your team before sign-ups close."),
   page("polls", "Polls", "Have your say", "Polls", "One vote per person. You can change your vote while a poll is open."),
   page("players", "Players", "Roster", "Players", "Everyone in the community, sorted by rank."),

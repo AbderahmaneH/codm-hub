@@ -53,7 +53,7 @@ export interface LfgPost {
 
 export interface Clip {
   id: string; user_id: string; title: string; url: string | null; video_path: string | null; weapon: string | null;
-  mode: string; vote_count: number; duration_s: number | null; created_at: string; profiles?: Author | null;
+  mode: string; vote_count: number; duration_s: number | null; created_at: string; expires_at?: string; profiles?: Author | null;
 }
 
 export interface Tournament {

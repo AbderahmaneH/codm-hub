@@ -8,8 +8,10 @@ import type { Weapon } from "./types";
  * differs per weapon, so random letters often make codes the game rejects. To stay valid, the
  * generator prefers knowledge it can trust, in this order:
  *   1. pairs seen in staff-approved in-game codes for that weapon (each one has imported in-game)
- *   2. attachment lists staff typed in from the Gunsmith (Dashboard → Gunsmith data)
- *   3. a cautious guess: only letters A-C, in slots the weapon class normally has
+ *   2. the option counts staff set per weapon in Dashboard → Gunsmith data
+ *      ("slot 1 has 6 options" means 1A-1F are all real; a slot set to 0 doesn't exist)
+ *   3. the same counts set for the whole weapon class
+ *   4. a cautious guess: only letters A-C, in slots the weapon class normally has
  */
 
 /** Default names for slots 1-9. Admins can rename them in Site content (generator.slot_names). */
@@ -26,7 +28,7 @@ const CLASS_SLOTS: Record<string, number[]> = {
 const GUESS_LETTERS = 3;
 
 export type SlotLists = string[][];
-export interface GunsmithRow { weapon_id: number | null; category: string | null; slots: SlotLists }
+export interface GunsmithRow { weapon_id: number | null; category: string | null; slots: SlotLists; counts?: number[] | null }
 
 export interface Knowledge {
   /** weapon id → per slot, letters (1-based) seen in approved codes */
@@ -35,9 +37,12 @@ export interface Knowledge {
   codeCount: Map<number, number>;
   byWeapon: Map<number, SlotLists>;
   byClass: Map<string, SlotLists>;
+  /** options per slot (0 = slot doesn't exist), set by staff */
+  countsByWeapon: Map<number, number[]>;
+  countsByClass: Map<string, number[]>;
 }
 
-export const EMPTY_KNOWLEDGE: Knowledge = { learned: new Map(), codeCount: new Map(), byWeapon: new Map(), byClass: new Map() };
+export const EMPTY_KNOWLEDGE: Knowledge = { learned: new Map(), codeCount: new Map(), byWeapon: new Map(), byClass: new Map(), countsByWeapon: new Map(), countsByClass: new Map() };
 
 const prefix = (name: string) => name.toUpperCase().replace(/\s+/g, "");
 const CODE_RE = /^(.+)-((?:[1-9][A-Z])+)$/;
@@ -50,7 +55,7 @@ function parsePairs(code: string) {
 }
 
 export function buildKnowledge(codes: { code: string; weapon_id: number }[], rows: GunsmithRow[]): Knowledge {
-  const k: Knowledge = { learned: new Map(), codeCount: new Map(), byWeapon: new Map(), byClass: new Map() };
+  const k: Knowledge = { learned: new Map(), codeCount: new Map(), byWeapon: new Map(), byClass: new Map(), countsByWeapon: new Map(), countsByClass: new Map() };
   for (const c of codes) {
     const parsed = parsePairs(c.code);
     if (!parsed) continue;
@@ -63,6 +68,11 @@ export function buildKnowledge(codes: { code: string; weapon_id: number }[], row
     const slots = Array.from({ length: SLOT_COUNT }, (_, i) => (Array.isArray(r.slots[i]) ? r.slots[i].filter((x) => typeof x === "string" && x.trim()) : []));
     if (r.weapon_id) k.byWeapon.set(r.weapon_id, slots);
     else if (r.category) k.byClass.set(r.category, slots);
+    if (Array.isArray(r.counts) && r.counts.length === SLOT_COUNT) {
+      const counts = r.counts.map((n) => Math.max(0, Math.min(26, Math.floor(Number(n) || 0))));
+      if (r.weapon_id) k.countsByWeapon.set(r.weapon_id, counts);
+      else if (r.category) k.countsByClass.set(r.category, counts);
+    }
   }
   return k;
 }
@@ -74,10 +84,15 @@ interface SlotOptions { letters: number[]; source: Source }
 export function slotOptions(k: Knowledge, w: Weapon, slot: number): SlotOptions {
   const seen = k.learned.get(w.id)?.[slot];
   if (seen && seen.size) return { letters: [...seen].sort((a, b) => a - b), source: "code" };
+  const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+  const wc = k.countsByWeapon.get(w.id);
+  if (wc) return { letters: range(wc[slot]), source: "data" };
   const data = k.byWeapon.get(w.id)?.[slot];
   if (data && data.length) return { letters: data.map((_, i) => i + 1), source: "data" };
   // If staff filled in this weapon, a slot they left empty means the weapon doesn't have it
   if (k.byWeapon.get(w.id)?.some((s) => s.length)) return { letters: [], source: "guess" };
+  const cc = k.countsByClass.get(w.category);
+  if (cc) return { letters: range(cc[slot]), source: "guess" };
   const classList = k.byClass.get(w.category)?.[slot];
   const classHas = classList ? classList.length > 0 : (CLASS_SLOTS[w.category] ?? [0, 1, 2, 3, 4, 5, 6, 7, 8]).includes(slot);
   if (!classHas) return { letters: [], source: "guess" };
@@ -134,7 +149,7 @@ export function confidence(k: Knowledge, b: Build) {
   const score = used.reduce((sum, { p, s }) => {
     const o = slotOptions(k, b.weapon, s);
     if (!o.letters.includes(p)) return sum;
-    return sum + (o.source === "code" ? 1 : o.source === "data" ? 0.85 : 0.35);
+    return sum + (o.source === "code" ? 1 : o.source === "data" ? 0.95 : 0.35);
   }, 0);
   return score / used.length;
 }

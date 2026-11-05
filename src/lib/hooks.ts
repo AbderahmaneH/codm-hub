@@ -40,7 +40,7 @@ export function useKnowledge() {
     const sb = supabaseBrowser();
     const [codes, rows] = await Promise.all([
       sb.from("loadout_codes").select("code, weapon_id").eq("status", "approved").limit(5000),
-      sb.from("gunsmith_data").select("weapon_id, category, slots"),
+      sb.from("gunsmith_data").select("*"),
     ]);
     const next = buildKnowledge((codes.data as { code: string; weapon_id: number }[]) ?? [], (rows.data as GunsmithRow[]) ?? []);
     knowledgeCache = { at: Date.now(), k: next };

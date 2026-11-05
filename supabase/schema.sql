@@ -224,6 +224,16 @@ create index if not exists clips_created on public.clips (created_at desc);
 alter table public.clips add column if not exists duration_s numeric check (duration_s is null or (duration_s > 0 and duration_s <= 31));
 alter table public.clips drop constraint if exists clips_url_https;
 alter table public.clips add constraint clips_url_https check (url is null or url ~ '^https://') not valid;
+-- Clips are TikTok links now (no uploads, to save storage) and disappear after 7 days
+alter table public.clips add column if not exists expires_at timestamptz not null default (now() + interval '7 days');
+create index if not exists clips_expires on public.clips (expires_at);
+alter table public.clips drop constraint if exists clips_tiktok_only;
+alter table public.clips add constraint clips_tiktok_only check (
+  video_path is null and (
+    url ~ '^https://((www|m)\.)?tiktok\.com/@[A-Za-z0-9._]{2,24}/video/[0-9]{6,25}([/?#].*)?$'
+    or url ~ '^https://(vm|vt)\.tiktok\.com/[A-Za-z0-9]{5,20}/?$'
+  ) and char_length(url) <= 300
+) not valid;
 
 create table if not exists public.clip_votes (
   clip_id    uuid not null references public.clips (id) on delete cascade,
@@ -335,6 +345,9 @@ create table if not exists public.gunsmith_data (
   updated_at timestamptz not null default now(),
   check ((weapon_id is null) <> (category is null))
 );
+-- How many options (letters) each slot 1-9 has: [6, 5, 0, ...] means slot 1 = A-F, slot 2 = A-E, slot 3 doesn't exist
+alter table public.gunsmith_data add column if not exists counts jsonb
+  check (counts is null or (jsonb_typeof(counts) = 'array' and jsonb_array_length(counts) = 9));
 
 -- ---------- Editable site text (admin "Site content" page) ----------
 create table if not exists public.site_content (
@@ -373,6 +386,7 @@ begin
         if not public.is_staff() then new.status := 'pending'; end if;
       end if;
       if tg_table_name = 'lfg_posts' then new.expires_at := now() + interval '24 hours'; end if;
+      if tg_table_name = 'clips' then new.expires_at := now() + interval '7 days'; end if;
       if tg_table_name in ('loadouts', 'dmz_posts') and not public.own_media_path(new.screenshot_path) then
         raise exception 'Invalid upload.';
       end if;
@@ -391,7 +405,7 @@ begin
       end if;
       if tg_table_name = 'lfg_posts' then new.expires_at := old.expires_at; end if;
       if tg_table_name in ('loadouts', 'dmz_posts') then new.screenshot_path := old.screenshot_path; end if;
-      if tg_table_name = 'clips' then new.video_path := old.video_path; end if;
+      if tg_table_name = 'clips' then new.video_path := old.video_path; new.expires_at := old.expires_at; end if;
     end if;
   end if;
   return new;
@@ -530,6 +544,16 @@ begin
   end loop;
 end $$;
 
+-- Deletes clips older than 7 days. Safe for anyone to call (it only removes expired rows);
+-- /api/keepalive runs it every day.
+create or replace function public.purge_expired_clips() returns int
+language sql security definer set search_path = public as $$
+  with gone as (delete from public.clips where expires_at < now() returning 1)
+  select count(*)::int from gone;
+$$;
+revoke all on function public.purge_expired_clips() from public;
+grant execute on function public.purge_expired_clips() to anon, authenticated;
+
 -- Tournament hosts must be staff; going live on TikTok needs a host
 create or replace function public.check_tournament_host() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -652,6 +676,9 @@ begin
   end loop;
 end $$;
 
+drop policy if exists "clips read" on public.clips;
+create policy "clips read" on public.clips for select using (expires_at > now() or public.is_staff());
+
 -- votes: one per person (primary key), only your own
 create policy "lv read"   on public.loadout_votes for select using (true);
 create policy "lv insert" on public.loadout_votes for insert with check (user_id = auth.uid() and public.is_active());
@@ -720,7 +747,7 @@ drop policy if exists "media delete" on storage.objects;
 create policy "media read" on storage.objects for select
   using (bucket_id in ('screenshots', 'clips'));
 create policy "media upload" on storage.objects for insert to authenticated
-  with check (bucket_id in ('screenshots', 'clips')
+  with check (bucket_id = 'screenshots'
               and (storage.foldername(name))[1] = auth.uid()::text
               and public.is_active()
               and public.media_quota_ok(bucket_id));

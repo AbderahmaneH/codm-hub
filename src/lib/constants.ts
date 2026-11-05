@@ -19,11 +19,8 @@ export const TIERS = [
 export const CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ._-]*-[A-Za-z0-9]{4,}$/;
 /** Upload limits after compression (must match the storage bucket limits in schema.sql). */
 export const MAX_SCREENSHOT_MB = 5;
-export const MAX_CLIP_MB = 25;
 /** Largest original file people can pick; it gets compressed before upload. */
 export const MAX_SCREENSHOT_RAW_MB = 30;
-export const MAX_CLIP_RAW_MB = 500;
-export const CLIP_MAX_SECONDS = 30;
 
 /** Used until the site_settings row loads, or if it can't. Lives here (not in a client file) so server code can read it. */
 export const DEFAULT_SITE: SiteSettings = { name: "CODM Hub", tagline: "Loadouts, clans, scrims and highlights from our squad.", discord_url: null, announcement: null, show_players: false };

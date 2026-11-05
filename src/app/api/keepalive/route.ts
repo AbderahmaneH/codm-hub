@@ -5,7 +5,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * Supabase pauses free projects after 7 days without activity. Vercel Cron calls this once a day
- * (see vercel.json) and it runs one real database query, which counts as activity.
+ * (see vercel.json) and it runs one real database query, which counts as activity. It also
+ * deletes clips older than 7 days.
  * If CRON_SECRET is set in Vercel, only Vercel's cron (which sends it) can call this.
  */
 export async function GET(req: NextRequest) {
@@ -18,5 +19,7 @@ export async function GET(req: NextRequest) {
   });
   const { error } = await sb.from("site_settings").select("id").eq("id", 1).maybeSingle();
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 502 });
-  return NextResponse.json({ ok: true, at: new Date().toISOString() });
+  // Daily housekeeping: clips are only kept for 7 days
+  const { data: purged } = await sb.rpc("purge_expired_clips");
+  return NextResponse.json({ ok: true, purgedClips: purged ?? 0, at: new Date().toISOString() });
 }

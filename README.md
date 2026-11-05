@@ -102,8 +102,8 @@ Re-run `supabase/schema.sql`: it adds any weapons missing from the list (current
 ## Uploads & storage (free plan)
 
 - **Screenshots** are resized to at most 1920px and re-saved as WebP on the player's device, usually 150–600 KB. This also strips hidden metadata like GPS location. Storage limit: 5 MB per file.
-- **Clips** are limited to 30 seconds. Longer videos get a slider to pick which 30 seconds to keep. They're re-encoded on the device (max 960px, about 1.4 Mbps), so a 30-second clip is roughly 5–6 MB. Storage limit: 25 MB per file.
-- **Quota:** 60 screenshots and 15 clips per person (staff exempt). Deleting a post frees its slot.
+- **Clips** are TikTok links, so they use no storage. Full links (`tiktok.com/@user/video/…`) play right on the site with TikTok's embed player; short `vm.tiktok.com` links open TikTok. Clips are hidden after 7 days and deleted by the daily `/api/keepalive` job.
+- **Quota:** 60 screenshots per person (staff exempt). Deleting a post frees its slot.
 - Files are served with a one-year cache header to save bandwidth.
 
 ## Security
@@ -149,7 +149,7 @@ If it pauses anyway, open the Supabase dashboard, select the project and click *
 ## Editing the site without code (Dashboard)
 
 - **Site content** (admins): page titles and intros, home page text and cards, the creator box on the Team page, dropdown lists (ranks, regions, LFG modes, clan focus), Gunsmith slot names and the footer. Changes go live right after saving.
-- **Gunsmith data** (staff): type each weapon's attachments in Gunsmith order so the generator's codes import and show real names. Approved in-game codes also teach the generator which slot and letter pairs work.
+- **Gunsmith data** (staff): pick a gun and, with +/− buttons, set how many options each slot 1–9 has (6 means letters A–F; 0 means the gun doesn't have that slot). The generator then only writes slot/letter pairs that exist. Naming the attachments is optional. "Copy from another gun" speeds up similar guns. Approved in-game codes also teach the generator.
 - **Site settings**: name, tagline, Discord link, announcement banner, Players directory.
 - Also: tournaments, polls, tier list, weapons, users and roles, and moderation.
 
