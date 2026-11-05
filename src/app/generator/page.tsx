@@ -83,7 +83,7 @@ export default function GeneratorPage() {
 
   return (
     <div className="wrap flex flex-col gap-10 py-12">
-      <PageHeader eyebrow="Random loadout" title="Loadout generator"
+      <PageHeader page="generator" eyebrow="Random loadout" title="Loadout generator"
         actions={tab === "codes" && user && !profile?.banned ? <Button variant="outline" onClick={() => setSubmitOpen(true)}><Plus className="h-4 w-4" />Submit a code</Button> : undefined}>
         Generate a random build with a shareable code, or roll a real in-game code that members shared and staff tested.
       </PageHeader>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLists } from "@/lib/hooks";
 import { useCallback, useEffect, useState } from "react";
 import { Copy, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ import { author, friendlyError } from "@/lib/utils";
 const EMPTY = { name: "", tag: "", region: REGIONS[0], min_rank: RANKS[0], focus: CLAN_FOCUS[0], languages: "", contact: "", about: "", recruiting: true };
 
 export default function ClansPage() {
+  const L = useLists();
   const { user, profile, isStaff } = useAuth();
   const [items, setItems] = useState<Clan[] | null>(null);
   const [region, setRegion] = useState("");
@@ -44,13 +46,13 @@ export default function ClansPage() {
 
   return (
     <div className="wrap flex flex-col gap-8 py-12">
-      <PageHeader eyebrow="Recruitment" title="Clan directory"
+      <PageHeader page="clans" eyebrow="Recruitment" title="Clan directory"
         actions={user && !profile?.banned ? <Button onClick={() => setEdit("new")}><Plus className="h-4 w-4" />List your clan</Button> : undefined}>
         Clans looking for members. Filter by region, then reach out to the contact listed.
       </PageHeader>
       {!user && <LoginPrompt action="list your clan" />}
       <div className="flex flex-wrap items-center gap-3">
-        <Select aria-label="Region" className="w-auto" value={region} onChange={(e) => setRegion(e.target.value)} options={REGIONS} placeholder="All regions" />
+        <Select aria-label="Region" className="w-auto" value={region} onChange={(e) => setRegion(e.target.value)} options={L.regions} placeholder="All regions" />
         <label className="flex cursor-pointer items-center gap-2 text-sm text-muted"><input type="checkbox" checked={recruiting} onChange={(e) => setRecruiting(e.target.checked)} className="h-4 w-4 accent-[rgb(var(--accent))]" />Recruiting only</label>
       </div>
       {items === null ? <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"><SkeletonGrid h="h-72" /></div>
@@ -98,6 +100,7 @@ export default function ClansPage() {
 }
 
 function ClanForm({ value, onClose, onDone }: { value: Clan | "new" | null; onClose: () => void; onDone: () => void }) {
+  const L = useLists();
   const { user } = useAuth();
   const [f, setF] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
@@ -125,9 +128,9 @@ function ClanForm({ value, onClose, onDone }: { value: Clan | "new" | null; onCl
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <Field label="Clan name"><Input required minLength={2} maxLength={40} value={f.name} onChange={set("name")} /></Field>
         <Field label="Tag"><Input maxLength={8} placeholder="e.g. NXS" value={f.tag} onChange={set("tag")} className="uppercase" /></Field>
-        <Field label="Region"><Select options={REGIONS} value={f.region} onChange={set("region")} /></Field>
-        <Field label="Minimum rank"><Select options={RANKS} value={f.min_rank} onChange={set("min_rank")} /></Field>
-        <Field label="Focus"><Select options={CLAN_FOCUS} value={f.focus} onChange={set("focus")} /></Field>
+        <Field label="Region"><Select options={L.regions} value={f.region} onChange={set("region")} /></Field>
+        <Field label="Minimum rank"><Select options={L.ranks} value={f.min_rank} onChange={set("min_rank")} /></Field>
+        <Field label="Focus"><Select options={L.clanFocus} value={f.focus} onChange={set("focus")} /></Field>
         <Field label="Languages"><Input maxLength={60} placeholder="Arabic, French, English" value={f.languages} onChange={set("languages")} /></Field>
         <Field label="Contact (Discord, IGN…)" className="sm:col-span-2"><Input required minLength={2} maxLength={80} value={f.contact} onChange={set("contact")} /></Field>
         <Field label="About" className="sm:col-span-2"><Textarea maxLength={500} placeholder="Play times, requirements, clan war schedule" value={f.about} onChange={set("about")} /></Field>

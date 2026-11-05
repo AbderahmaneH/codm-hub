@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Scramble } from "./Fx";
+import { useContent } from "./SiteProvider";
 
 type BtnVariant = "primary" | "ghost" | "outline" | "danger";
 const btnBase = "relative inline-flex items-center justify-center gap-2 overflow-hidden rounded font-display font-bold uppercase tracking-[.12em] transition-all disabled:cursor-not-allowed disabled:opacity-50 select-none";
@@ -76,7 +77,14 @@ export function Chip({ tone = "muted", children, className }: { tone?: "muted" |
   return <span className={cn("chip", tones[tone], className)}>{children}</span>;
 }
 
-export function PageHeader({ eyebrow, title, children, actions }: { eyebrow: string; title: string; children?: React.ReactNode; actions?: React.ReactNode }) {
+/** `page` links the header to Dashboard → Site content (page.<id>.*); saved text replaces the props. */
+export function PageHeader({ page, eyebrow, title, children, actions }: { page?: string; eyebrow: string; title: string; children?: React.ReactNode; actions?: React.ReactNode }) {
+  const c = useContent();
+  if (page) {
+    eyebrow = c.saved(`page.${page}.eyebrow`) ?? eyebrow;
+    title = c.saved(`page.${page}.title`) ?? title;
+    children = c.saved(`page.${page}.intro`) ?? children;
+  }
   return (
     <motion.div
       initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .45, ease: [.2, .7, .2, 1] }}

@@ -1,80 +1,165 @@
 import type { Weapon } from "./types";
 
-/** Gunsmith slots in in-game order. Attachment names are common CODM ones; exact names differ a little per weapon. */
-export const SLOTS = ["Muzzle", "Barrel", "Optic", "Stock", "Perk", "Laser", "Underbarrel", "Ammunition", "Rear grip"] as const;
-export type Slot = (typeof SLOTS)[number];
+/**
+ * Random build generator.
+ *
+ * A CODM loadout code is the weapon name plus one pair per attachment: the Gunsmith slot number
+ * (1-9) and a letter for the attachment's position in that slot (A = first). Which letters exist
+ * differs per weapon, so random letters often make codes the game rejects. To stay valid, the
+ * generator prefers knowledge it can trust, in this order:
+ *   1. pairs seen in staff-approved in-game codes for that weapon (each one has imported in-game)
+ *   2. attachment lists staff typed in from the Gunsmith (Dashboard → Gunsmith data)
+ *   3. a cautious guess: only letters A-C, in slots the weapon class normally has
+ */
 
-const BASE: Record<Slot, string[]> = {
-  Muzzle: ["Monolithic Suppressor", "Agency Suppressor", "Tactical Suppressor", "Light Suppressor", "Flash Guard", "Muzzle Brake", "Compensator"],
-  Barrel: ["MIP Light Barrel", "OWC Marksman Barrel", "RTC Long Range Barrel", "YKM Light Barrel", "Task Force Barrel", "Ranger Barrel", "Short Barrel"],
-  Optic: ["Red Dot Sight 1", "Red Dot Sight 4", "Holographic Sight 1", "Classic Red Dot", "Hybrid Sight", "Tactical Scope"],
-  Stock: ["YKM Combat Stock", "RTC Steady Stock", "OWC Skeleton Stock", "MIP Strike Stock", "Agency Light Stock", "No Stock"],
-  Perk: ["Sleight of Hand", "Toughness", "FMJ", "Disable", "Long Shot", "Wounding"],
-  Laser: ["OWC Laser - Tactical", "MIP Laser 5mW", "RTC Laser 1mW", "Tactical Laser"],
-  Underbarrel: ["Merc Foregrip", "Strike Foregrip", "Operator Foregrip", "Ranger Foregrip", "Tactical Foregrip A", "Bipod"],
-  Ammunition: ["Extended Mag A", "Large Extended Mag A", "Large Extended Mag B", "Fast Reload Mag", "Extended Mag"],
-  "Rear grip": ["Granulated Grip Tape", "Stippled Grip Tape", "Rubberized Grip Tape", "Sniper Grip"],
-};
-
-const OVERRIDES: Partial<Record<string, Partial<Record<Slot, string[]>>>> = {
-  Sniper: { Optic: ["Sniper Scope", "Variable Zoom", "Thermal Scope", "Tactical Scope", "Iron Sights"], Perk: ["Sleight of Hand", "Toughness", "FMJ", "Long Shot", "Disable"] },
-  Marksman: { Optic: ["Tactical Scope", "Hybrid Sight", "Variable Zoom", "Red Dot Sight 1"] },
-  Shotgun: { Ammunition: ["Extended Tube", "Fast Reload Tube", "Slug Rounds", "Dragon's Breath"], Optic: ["Red Dot Sight 1", "Holographic Sight 1", "Classic Red Dot"] },
-  LMG: { Ammunition: ["Extended Drum", "Fast Reload Drum", "Light Mag", "Extended Mag"] },
-  Pistol: { Stock: ["No Stock"], Underbarrel: ["None"], Optic: ["Red Dot Sight 1", "Holographic Sight 1"] },
-};
-
+/** Default names for slots 1-9. Admins can rename them in Site content (generator.slot_names). */
+export const DEFAULT_SLOT_NAMES = ["Muzzle", "Barrel", "Optic", "Stock", "Perk", "Laser", "Underbarrel", "Ammunition", "Rear grip"];
+export const SLOT_COUNT = 9;
+export const MAX_ATTACHMENTS = 5;
 export const ROLLABLE = ["Assault rifle", "SMG", "Sniper", "Marksman", "LMG", "Shotgun", "Pistol"];
 
-export function pool(category: string, slot: Slot) {
-  return OVERRIDES[category]?.[slot] ?? BASE[slot];
+/** Slots a class normally has, used only when there's no data at all (0-based). */
+const CLASS_SLOTS: Record<string, number[]> = {
+  Pistol: [0, 1, 2, 4, 5, 7, 8],
+  Shotgun: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+};
+const GUESS_LETTERS = 3;
+
+export type SlotLists = string[][];
+export interface GunsmithRow { weapon_id: number | null; category: string | null; slots: SlotLists }
+
+export interface Knowledge {
+  /** weapon id → per slot, letters (1-based) seen in approved codes */
+  learned: Map<number, Set<number>[]>;
+  /** weapon id → how many approved codes taught us something */
+  codeCount: Map<number, number>;
+  byWeapon: Map<number, SlotLists>;
+  byClass: Map<string, SlotLists>;
 }
 
-/** 0 = empty slot, otherwise 1-based index into pool(category, slot). */
+export const EMPTY_KNOWLEDGE: Knowledge = { learned: new Map(), codeCount: new Map(), byWeapon: new Map(), byClass: new Map() };
+
+const prefix = (name: string) => name.toUpperCase().replace(/\s+/g, "");
+const CODE_RE = /^(.+)-((?:[1-9][A-Z])+)$/;
+
+function parsePairs(code: string) {
+  const m = code.trim().toUpperCase().replace(/\s+/g, "").match(CODE_RE);
+  if (!m) return null;
+  const pairs = Array.from(m[2].matchAll(/([1-9])([A-Z])/g)).map(([, s, l]) => ({ slot: Number(s) - 1, letter: l.charCodeAt(0) - 64 }));
+  return { prefix: m[1], pairs };
+}
+
+export function buildKnowledge(codes: { code: string; weapon_id: number }[], rows: GunsmithRow[]): Knowledge {
+  const k: Knowledge = { learned: new Map(), codeCount: new Map(), byWeapon: new Map(), byClass: new Map() };
+  for (const c of codes) {
+    const parsed = parsePairs(c.code);
+    if (!parsed) continue;
+    const sets = k.learned.get(c.weapon_id) ?? Array.from({ length: SLOT_COUNT }, () => new Set<number>());
+    parsed.pairs.forEach(({ slot, letter }) => sets[slot].add(letter));
+    k.learned.set(c.weapon_id, sets);
+    k.codeCount.set(c.weapon_id, (k.codeCount.get(c.weapon_id) ?? 0) + 1);
+  }
+  for (const r of rows) {
+    const slots = Array.from({ length: SLOT_COUNT }, (_, i) => (Array.isArray(r.slots[i]) ? r.slots[i].filter((x) => typeof x === "string" && x.trim()) : []));
+    if (r.weapon_id) k.byWeapon.set(r.weapon_id, slots);
+    else if (r.category) k.byClass.set(r.category, slots);
+  }
+  return k;
+}
+
+type Source = "code" | "data" | "guess";
+interface SlotOptions { letters: number[]; source: Source }
+
+/** Which letters are safe to use for a weapon's slot, and how sure we are. */
+export function slotOptions(k: Knowledge, w: Weapon, slot: number): SlotOptions {
+  const seen = k.learned.get(w.id)?.[slot];
+  if (seen && seen.size) return { letters: [...seen].sort((a, b) => a - b), source: "code" };
+  const data = k.byWeapon.get(w.id)?.[slot];
+  if (data && data.length) return { letters: data.map((_, i) => i + 1), source: "data" };
+  // If staff filled in this weapon, a slot they left empty means the weapon doesn't have it
+  if (k.byWeapon.get(w.id)?.some((s) => s.length)) return { letters: [], source: "guess" };
+  const classList = k.byClass.get(w.category)?.[slot];
+  const classHas = classList ? classList.length > 0 : (CLASS_SLOTS[w.category] ?? [0, 1, 2, 3, 4, 5, 6, 7, 8]).includes(slot);
+  if (!classHas) return { letters: [], source: "guess" };
+  const n = Math.min(GUESS_LETTERS, classList?.length || GUESS_LETTERS);
+  return { letters: Array.from({ length: n }, (_, i) => i + 1), source: "guess" };
+}
+
+export function attachmentName(k: Knowledge, w: Weapon, slot: number, letter: number): string | null {
+  return k.byWeapon.get(w.id)?.[slot]?.[letter - 1] ?? null;
+}
+
+/** How many slots of this weapon we can fill from approved codes or staff data. */
+export function trustedSlots(k: Knowledge, w: Weapon) {
+  let n = 0;
+  for (let s = 0; s < SLOT_COUNT; s++) if (slotOptions(k, w, s).source !== "guess" && slotOptions(k, w, s).letters.length) n++;
+  return n;
+}
+
+/** picks[i]: 0 = empty slot, otherwise the 1-based letter for slot i. */
 export interface Build { weapon: Weapon; picks: number[] }
 
 const rand = (n: number) => Math.floor(Math.random() * n);
+const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-export function rollBuild(weapon: Weapon, locked: Partial<Record<number, number>> = {}, count = 5): Build {
+/**
+ * Fill up to `count` slots. Trusted slots go first; `strict` uses only trusted ones, so the build
+ * may have fewer attachments (CODM allows that) but every pair has been seen working.
+ */
+export function rollBuild(k: Knowledge, weapon: Weapon, locked: Partial<Record<number, number>> = {}, count = MAX_ATTACHMENTS, strict = false): Build {
+  const picks = Array(SLOT_COUNT).fill(0);
   const lockedIdx = Object.keys(locked).map(Number).filter((i) => locked[i]! > 0);
-  const free = SLOTS.map((_, i) => i).filter((i) => !lockedIdx.includes(i));
-  // Fisher-Yates, then take what is still needed to reach `count` attachments
-  for (let i = free.length - 1; i > 0; i--) { const j = rand(i + 1); [free[i], free[j]] = [free[j], free[i]]; }
-  const chosen = new Set([...lockedIdx, ...free.slice(0, Math.max(0, count - lockedIdx.length))]);
-  const picks = SLOTS.map((s, i) => (locked[i] ? locked[i]! : chosen.has(i) ? 1 + rand(pool(weapon.category, s).length) : 0));
+  lockedIdx.forEach((i) => { picks[i] = locked[i]!; });
+  const opts = Array.from({ length: SLOT_COUNT }, (_, s) => slotOptions(k, weapon, s));
+  const free = Array.from({ length: SLOT_COUNT }, (_, s) => s).filter((s) => !lockedIdx.includes(s) && opts[s].letters.length);
+  const trusted = shuffle(free.filter((s) => opts[s].source !== "guess"));
+  const guessed = strict ? [] : shuffle(free.filter((s) => opts[s].source === "guess"));
+  const need = Math.max(0, Math.min(MAX_ATTACHMENTS, count) - lockedIdx.length);
+  for (const s of [...trusted, ...guessed].slice(0, need)) picks[s] = opts[s].letters[rand(opts[s].letters.length)];
   return { weapon, picks };
 }
 
-export function rerollSlot(b: Build, i: number): Build {
-  const n = pool(b.weapon.category, SLOTS[i]).length;
-  const cur = b.picks[i];
-  let next = 1 + rand(n);
-  if (n > 1) while (next === cur) next = 1 + rand(n);
-  return { ...b, picks: b.picks.map((p, k) => (k === i ? next : p)) };
+export function rerollSlot(k: Knowledge, b: Build, i: number): Build {
+  const { letters } = slotOptions(k, b.weapon, i);
+  if (letters.length < 2) return b;
+  let next = b.picks[i];
+  while (next === b.picks[i]) next = letters[rand(letters.length)];
+  return { ...b, picks: b.picks.map((p, j) => (j === i ? next : p)) };
 }
 
-const prefix = (name: string) => name.toUpperCase().replace(/\s+/g, "");
+/** 0-1 score: share of attachments backed by approved codes (full) or staff data (slightly less). */
+export function confidence(k: Knowledge, b: Build) {
+  const used = b.picks.map((p, s) => ({ p, s })).filter((x) => x.p);
+  if (!used.length) return 0;
+  const score = used.reduce((sum, { p, s }) => {
+    const o = slotOptions(k, b.weapon, s);
+    if (!o.letters.includes(p)) return sum;
+    return sum + (o.source === "code" ? 1 : o.source === "data" ? 0.85 : 0.35);
+  }, 0);
+  return score / used.length;
+}
 
-/**
- * Gunsmith-style code, e.g. KRM-262-1C2C5E6A9A: weapon name, then one pair per attachment
- * (slot number 1-9 in Gunsmith order, then a letter for the attachment in that slot).
- */
+export function pairSource(k: Knowledge, b: Build, s: number): Source {
+  const o = slotOptions(k, b.weapon, s);
+  return o.letters.includes(b.picks[s]) ? o.source : "guess";
+}
+
+/** Gunsmith code, e.g. KRM-262-1C2C5E6A9A. */
 export function encodeBuild(b: Build) {
   const pairs = b.picks.map((p, i) => (p ? `${i + 1}${String.fromCharCode(64 + p)}` : "")).join("");
   return `${prefix(b.weapon.name)}-${pairs}`;
 }
 
+/** Reads any well-formed code, including real ones from the game. */
 export function decodeBuild(code: string, weapons: Weapon[]): Build | null {
-  const m = code.trim().toUpperCase().replace(/\s+/g, "").match(/^(.+)-((?:[1-9][A-Z])+)$/);
-  if (!m) return null;
-  const weapon = weapons.find((w) => prefix(w.name) === m[1]);
+  const parsed = parsePairs(code);
+  if (!parsed) return null;
+  const weapon = weapons.find((w) => prefix(w.name) === parsed.prefix);
   if (!weapon) return null;
-  const picks = SLOTS.map(() => 0);
-  for (const [, slot, letter] of Array.from(m[2].matchAll(/([1-9])([A-Z])/g))) {
-    const i = Number(slot) - 1;
-    const n = letter.charCodeAt(0) - 64;
-    if (picks[i] || n > pool(weapon.category, SLOTS[i]).length) return null;
-    picks[i] = n;
+  const picks = Array(SLOT_COUNT).fill(0);
+  for (const { slot, letter } of parsed.pairs) {
+    if (picks[slot]) return null;
+    picks[slot] = letter;
   }
   return { weapon, picks };
 }

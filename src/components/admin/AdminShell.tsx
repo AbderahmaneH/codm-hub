@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BarChart3, Crosshair, ExternalLink, KeyRound, ListOrdered, Menu, Settings, Swords, Trophy, Users, Vote, X } from "lucide-react";
+import { BarChart3, Crosshair, ExternalLink, FileText, KeyRound, ListOrdered, Menu, Settings, Swords, Trophy, Users, Vote, Wrench, X } from "lucide-react";
 import { Logo } from "@/components/Navbar";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/lib/types";
@@ -17,6 +17,8 @@ const LINKS = [
   { href: "/admin/polls", label: "Polls", icon: Vote },
   { href: "/admin/tier-list", label: "Tier list", icon: ListOrdered },
   { href: "/admin/weapons", label: "Weapons", icon: Swords },
+  { href: "/admin/gunsmith", label: "Gunsmith data", icon: Wrench },
+  { href: "/admin/site-content", label: "Site content", icon: FileText, admin: true },
   { href: "/admin/users", label: "Users & roles", icon: Users, admin: true },
   { href: "/admin/settings", label: "Site settings", icon: Settings, admin: true },
 ];

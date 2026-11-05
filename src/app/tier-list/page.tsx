@@ -14,7 +14,7 @@ export default function TierListPage() {
 
   return (
     <div className="wrap flex flex-col gap-8 py-12">
-      <PageHeader eyebrow="Meta report" title="Weapon tier list">
+      <PageHeader page="tier-list" eyebrow="Meta report" title="Weapon tier list">
         {t?.season ? `Our community's ranking for ${t.season}.` : "Our community's ranking of the current meta."} Staff update it after each balance patch.
       </PageHeader>
       {t === undefined ? <div className="flex flex-col gap-2">{TIERS.map((x) => <Skeleton key={x.key} className="h-20" />)}</div>

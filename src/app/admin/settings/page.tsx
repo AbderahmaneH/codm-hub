@@ -32,7 +32,8 @@ export default function AdminSettings() {
     }).eq("id", 1);
     setBusy(false);
     if (error) return toast.error(friendlyError(error));
-    toast.success("Settings saved. The public site updates within a minute.");
+    await fetch("/api/revalidate", { method: "POST" }).catch(() => {});
+    toast.success("Settings saved.");
     router.refresh();
   }
 

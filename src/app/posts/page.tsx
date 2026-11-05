@@ -50,7 +50,7 @@ export default function PostsPage() {
 
   return (
     <div className="wrap flex flex-col gap-8 py-12">
-      <PageHeader eyebrow="Comms channel" title="Community posts"
+      <PageHeader page="posts" eyebrow="Comms channel" title="Community posts"
         actions={user && !profile?.banned ? <Button onClick={() => setOpen(true)}><PenLine className="h-4 w-4" />New post</Button> : undefined}>
         Ask questions, share guides, argue about the meta. Upvote the posts worth reading.
       </PageHeader>

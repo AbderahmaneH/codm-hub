@@ -6,7 +6,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, Crosshair, Dices, MessageSquare, Shield, Swords, Trophy, Users } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useAuth } from "@/components/AuthProvider";
-import { useSite } from "@/components/SiteProvider";
+import { useContent, useSite } from "@/components/SiteProvider";
 import { HeroCanvas } from "@/components/HeroCanvas";
 import { CountUp } from "@/components/CountUp";
 import { KillFeed } from "@/components/Fx";
@@ -36,6 +36,7 @@ const FEATURES = [
 
 export default function Home() {
   const site = useSite();
+  const content = useContent();
   const { user } = useAuth();
   const [d, setD] = useState<HomeData | null>(null);
   const lv = useMyVotes("loadout_votes", "loadout_id", user?.id);
@@ -91,7 +92,7 @@ export default function Home() {
         <div className="wrap relative grid gap-10 py-20 sm:py-28 lg:grid-cols-[1.25fr_1fr] lg:items-center">
           <div className="flex flex-col gap-6">
             <motion.span initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="eyebrow flex items-center gap-2">
-              <span className="h-1.5 w-1.5 animate-pulseDot rounded-full bg-heat" />Call of Duty: Mobile community
+              <span className="h-1.5 w-1.5 animate-pulseDot rounded-full bg-heat" />{content.text("home.eyebrow")}
             </motion.span>
             <h1 className="h-display text-[clamp(48px,9vw,104px)]">
               {words.map((w, i) => (
@@ -104,8 +105,8 @@ export default function Home() {
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45 }} className="max-w-xl text-lg leading-relaxed text-muted">{site.tagline}</motion.p>
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 }} className="flex flex-wrap gap-3">
               {user ? <LinkButton href="/loadouts" size="lg">Browse loadouts <ArrowRight className="h-4 w-4" /></LinkButton>
-                : <LinkButton href="/signup" size="lg">Join the squad <ArrowRight className="h-4 w-4" /></LinkButton>}
-              <LinkButton href="/generator" variant="outline" size="lg"><Dices className="h-4 w-4" />Roll a loadout</LinkButton>
+                : <LinkButton href="/signup" size="lg">{content.text("home.cta_join")} <ArrowRight className="h-4 w-4" /></LinkButton>}
+              <LinkButton href="/generator" variant="outline" size="lg"><Dices className="h-4 w-4" />{content.text("home.cta_roll")}</LinkButton>
               {discord && <a href={discord} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center px-4 font-display font-bold uppercase tracking-[.12em] text-muted hover:text-fg">Discord →</a>}
             </motion.div>
           </div>
@@ -146,7 +147,7 @@ export default function Home() {
 
       {/* FEATURES */}
       <section className="wrap grid gap-3 py-14 sm:grid-cols-2 lg:grid-cols-5">
-        {FEATURES.map((f, i) => (
+        {FEATURES.map((f, i) => ({ ...f, title: content.text(`home.feature${i + 1}.title`), text: content.text(`home.feature${i + 1}.text`) })).map((f, i) => (
           <Reveal key={f.href} delay={i * 0.06}>
             <Link href={f.href} className="group flex h-full flex-col gap-3 rounded-md border border-line bg-panel p-5 transition-colors hover:border-accent/50">
               <f.icon className="h-6 w-6 text-accent transition-transform group-hover:-rotate-12 group-hover:scale-110" />
@@ -161,7 +162,7 @@ export default function Home() {
       {/* TOP LOADOUTS */}
       <section className="wrap flex flex-col gap-6 py-10">
         <Reveal className="flex items-end justify-between gap-4">
-          <div><span className="eyebrow">Most upvoted</span><h2 className="h-display mt-2 text-4xl">Top loadouts</h2></div>
+          <div><span className="eyebrow">Most upvoted</span><h2 className="h-display mt-2 text-4xl">{content.text("home.top_title")}</h2></div>
           <Link href="/loadouts" className="font-mono text-xs uppercase tracking-[.14em] text-accent hover:underline">All loadouts →</Link>
         </Reveal>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

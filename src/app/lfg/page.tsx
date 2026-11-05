@@ -1,5 +1,6 @@
 "use client";
 
+import { useLists } from "@/lib/hooks";
 import { useCallback, useEffect, useState } from "react";
 import { Clock, Copy } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +20,7 @@ function left(iso: string) {
 }
 
 export default function LfgPage() {
+  const L = useLists();
   const { user, profile, isStaff } = useAuth();
   const [items, setItems] = useState<LfgPost[] | null>(null);
   const [mode, setMode] = useState("");
@@ -57,13 +59,13 @@ export default function LfgPage() {
 
   return (
     <div className="wrap flex flex-col gap-8 py-12">
-      <PageHeader eyebrow="Looking for group" title="Find teammates">Posts disappear after 24 hours. Say what you need, when you play and how to reach you.</PageHeader>
+      <PageHeader page="lfg" eyebrow="Looking for group" title="Find teammates">Posts disappear after 24 hours. Say what you need, when you play and how to reach you.</PageHeader>
       {!user ? <LoginPrompt action="post an LFG" /> : !profile?.banned && (
         <form onSubmit={post} className="panel bracket grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Mode"><Select options={LFG_MODES} value={f.mode} onChange={set("mode")} /></Field>
-          <Field label="My rank"><Select options={RANKS} value={f.rank} onChange={set("rank")} /></Field>
+          <Field label="Mode"><Select options={L.lfgModes} value={f.mode} onChange={set("mode")} /></Field>
+          <Field label="My rank"><Select options={L.ranks} value={f.rank} onChange={set("rank")} /></Field>
           <Field label="Players needed"><Select options={["1", "2", "3", "4"]} value={f.need} onChange={set("need")} /></Field>
-          <Field label="Region"><Select options={REGIONS} value={f.region} onChange={set("region")} /></Field>
+          <Field label="Region"><Select options={L.regions} value={f.region} onChange={set("region")} /></Field>
           <Field label="When"><Input maxLength={60} placeholder="Now · tonight 21:00" value={f.play_time} onChange={set("play_time")} /></Field>
           <Field label="Contact"><Input required minLength={2} maxLength={80} placeholder="IGN or Discord" value={f.contact} onChange={set("contact")} /></Field>
           <Field label="Note" className="sm:col-span-2"><Input maxLength={160} placeholder="Mic required, chill vibes, need a sniper" value={f.note} onChange={set("note")} /></Field>
@@ -71,8 +73,8 @@ export default function LfgPage() {
         </form>
       )}
       <div className="flex flex-wrap gap-2">
-        <Select aria-label="Mode" className="w-auto" value={mode} onChange={(e) => setMode(e.target.value)} options={LFG_MODES} placeholder="All modes" />
-        <Select aria-label="Region" className="w-auto" value={region} onChange={(e) => setRegion(e.target.value)} options={REGIONS} placeholder="All regions" />
+        <Select aria-label="Mode" className="w-auto" value={mode} onChange={(e) => setMode(e.target.value)} options={L.lfgModes} placeholder="All modes" />
+        <Select aria-label="Region" className="w-auto" value={region} onChange={(e) => setRegion(e.target.value)} options={L.regions} placeholder="All regions" />
       </div>
       {items === null ? <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"><SkeletonGrid h="h-56" /></div>
         : items.length === 0 ? <EmptyState title="No one's looking right now">Post an LFG and be the first.</EmptyState>

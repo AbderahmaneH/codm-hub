@@ -69,7 +69,7 @@ Banned users can still browse but can't post, vote or upload.
 
 ## How the loadout generator works
 
-**Build generator (default tab).** Picks a random weapon and 3 to 5 attachments. Players can reroll or lock single slots. Each build gets a Gunsmith-style code like `KRM-262-1C2C5E6A9A` (slot number + attachment letter per pair), and `/generator?build=<code>` opens that build for anyone. These codes only work on this site: players build the loadout in their own Gunsmith. Attachment lists live in `src/lib/builds.ts`.
+**Build generator (default tab).** Picks a weapon and up to 5 attachments and writes a CODM code like `KRM-262-1C2C5E6A9A` (slot number + attachment letter per pair). To keep codes importable it prefers, in order: pairs seen in staff-approved in-game codes, staff Gunsmith data, then a cautious guess (letters A–C only). "Proven attachments only" (on by default) skips guesses entirely. The import-confidence bar shows how much of a build is backed by real data. Players can reroll or lock slots, copy the code or link, or save a build card image for TikTok and Instagram. Logic: `src/lib/builds.ts`.
 
 **In-game codes tab.** CODM generates share codes inside the game (Gunsmith → Share), and there's no public way to create valid codes outside it. So the generator never invents codes. Members submit codes copied from their own Gunsmith, staff test each one with **Gunsmith → Import** and approve it, and **Roll** picks a random approved code. Players can report codes that stop working (for example after a balance patch). A code with 3 reports goes back to the review queue automatically.
 
@@ -136,6 +136,22 @@ src/components/            UI, cards, navbar, motion helpers
 src/lib/                   Supabase clients, types, constants, helpers
 src/middleware.ts          keeps the login session fresh, protects /admin and /profile
 ```
+
+## Keeping Supabase awake
+
+Supabase pauses free projects after 7 days with no activity. Two automatic keep-alives are included; set up at least one:
+
+1. **Vercel Cron** (if the site is on Vercel): `vercel.json` calls `/api/keepalive` every day, and that route runs one database query. In Vercel → Settings → Environment Variables, add `CRON_SECRET` (any long random text) so only Vercel can call it. Check it under Vercel → Settings → Cron Jobs.
+2. **GitHub Actions**: `.github/workflows/keepalive.yml` queries Supabase every 2 days. In GitHub → your repo → Settings → Secrets and variables → Actions, add `SUPABASE_URL` and `SUPABASE_ANON_KEY` (same values as `.env.local`). Test it from the Actions tab with **Run workflow**.
+
+If it pauses anyway, open the Supabase dashboard, select the project and click **Restore project**. Your data is kept.
+
+## Editing the site without code (Dashboard)
+
+- **Site content** (admins): page titles and intros, home page text and cards, the creator box on the Team page, dropdown lists (ranks, regions, LFG modes, clan focus), Gunsmith slot names and the footer. Changes go live right after saving.
+- **Gunsmith data** (staff): type each weapon's attachments in Gunsmith order so the generator's codes import and show real names. Approved in-game codes also teach the generator which slot and letter pairs work.
+- **Site settings**: name, tagline, Discord link, announcement banner, Players directory.
+- Also: tournaments, polls, tier list, weapons, users and roles, and moderation.
 
 ## Free plan limits to know
 

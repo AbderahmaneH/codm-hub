@@ -44,7 +44,7 @@ export default function ClipsPage() {
 
   return (
     <div className="wrap flex flex-col gap-8 py-12">
-      <PageHeader eyebrow="Highlights" title="Clips"
+      <PageHeader page="clips" eyebrow="Highlights" title="Clips"
         actions={user && !profile?.banned ? <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" />Share a clip</Button> : undefined}>
         Upload a clip of up to 30 seconds or link a YouTube or TikTok video. The most upvoted clip of the last 7 days becomes Clip of the Week.
       </PageHeader>

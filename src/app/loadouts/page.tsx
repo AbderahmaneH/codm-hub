@@ -58,7 +58,7 @@ export default function LoadoutsPage() {
 
   return (
     <div className="wrap flex flex-col gap-8 py-12">
-      <PageHeader eyebrow="Gunsmith" title="Community loadouts"
+      <PageHeader page="loadouts" eyebrow="Gunsmith" title="Community loadouts"
         actions={user && !profile?.banned ? <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" />Share a loadout</Button> : undefined}>
         Every build is a screenshot of a member&apos;s real Gunsmith screen, so the attachments are always exact. Upvote what works for you.
       </PageHeader>

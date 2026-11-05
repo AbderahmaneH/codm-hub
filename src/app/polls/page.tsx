@@ -15,7 +15,7 @@ export default function PollsPage() {
   }, []);
   return (
     <div className="wrap flex flex-col gap-8 py-12">
-      <PageHeader eyebrow="Have your say" title="Polls">One vote per person. You can change your vote while a poll is open.</PageHeader>
+      <PageHeader page="polls" eyebrow="Have your say" title="Polls">One vote per person. You can change your vote while a poll is open.</PageHeader>
       {items === null ? <div className="grid gap-4 md:grid-cols-2"><SkeletonGrid n={4} h="h-64" /></div>
         : items.length === 0 ? <EmptyState title="No polls yet">Polls will appear here.</EmptyState>
         : <Stagger className="grid gap-4 md:grid-cols-2">{items.map((p) => <StaggerItem key={p.id}><PollCard poll={p} /></StaggerItem>)}</Stagger>}

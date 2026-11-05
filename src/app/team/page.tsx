@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Crown, Shield } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { useSite } from "@/components/SiteProvider";
+import { useContent, useSite } from "@/components/SiteProvider";
 import { Chip, EmptyState, PageHeader, Skeleton } from "@/components/ui";
 import { SocialLinks, TikTokIcon } from "@/components/Socials";
 import { Reveal } from "@/components/Reveal";
@@ -18,6 +18,7 @@ const COLS = "id, username, ign, clan_tag, rank, region, main_weapon, bio, role,
 
 export default function TeamPage() {
   const site = useSite();
+  const content = useContent();
   const [team, setTeam] = useState<Member[] | null>(null);
   useEffect(() => {
     supabaseBrowser().from("profiles").select(COLS).in("role", ["admin", "dev"]).eq("banned", false)
@@ -29,7 +30,7 @@ export default function TeamPage() {
 
   return (
     <div className="wrap flex flex-col gap-10 py-12">
-      <PageHeader eyebrow="Command staff" title="The team">
+      <PageHeader page="team" eyebrow="Command staff" title="The team">
         The people running {site.name}. Follow them, catch their tournament streams on TikTok, or reach out to collab.
       </PageHeader>
 
@@ -50,8 +51,8 @@ export default function TeamPage() {
         <section className="bracket flex flex-col items-start gap-4 border border-line bg-panel p-6 sm:flex-row sm:items-center sm:p-8">
           <TikTokIcon className="h-10 w-10 shrink-0 text-accent" />
           <div className="flex-1">
-            <h2 className="h-display text-2xl">Content creator?</h2>
-            <p className="mt-1 text-muted">We host community tournaments live on TikTok. Get in touch to co-host an event or bring your viewers.</p>
+            <h2 className="h-display text-2xl">{content.text("team.cta_title")}</h2>
+            <p className="mt-1 text-muted">{content.text("team.cta_text")}</p>
           </div>
           {discord && <a href={discord} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 shrink-0 items-center rounded bg-accent px-5 font-display font-bold uppercase tracking-[.12em] text-[#1b1300] hover:brightness-110">Contact us</a>}
         </section>

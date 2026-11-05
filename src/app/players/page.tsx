@@ -1,5 +1,6 @@
 "use client";
 
+import { useLists } from "@/lib/hooks";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -8,7 +9,6 @@ import { useAuth } from "@/components/AuthProvider";
 import { useSite } from "@/components/SiteProvider";
 import { SocialLinks } from "@/components/Socials";
 import { Stagger, StaggerItem } from "@/components/Reveal";
-import { RANKS, REGIONS } from "@/lib/constants";
 import type { Profile } from "@/lib/types";
 
 export default function PlayersPage() {
@@ -21,6 +21,7 @@ export default function PlayersPage() {
 }
 
 function Roster({ hidden }: { hidden: boolean }) {
+  const L = useLists();
   const [items, setItems] = useState<Profile[] | null>(null);
   const [q, setQ] = useState("");
   const [region, setRegion] = useState("");
@@ -30,15 +31,15 @@ function Roster({ hidden }: { hidden: boolean }) {
   }, []);
   const list = useMemo(() => (items ?? [])
     .filter((p) => (!region || p.region === region) && (!q || `${p.username} ${p.ign ?? ""} ${p.clan_tag ?? ""}`.toLowerCase().includes(q.toLowerCase())))
-    .sort((a, b) => RANKS.indexOf(b.rank ?? "") - RANKS.indexOf(a.rank ?? "") || a.username.localeCompare(b.username)), [items, q, region]);
+    .sort((a, b) => L.ranks.indexOf(b.rank ?? "") - L.ranks.indexOf(a.rank ?? "") || a.username.localeCompare(b.username)), [items, q, region, L.ranks]);
 
   return (
     <div className="wrap flex flex-col gap-8 py-12">
-      <PageHeader eyebrow="Roster" title="Players">{items ? `${items.length} players in the community.` : "Everyone in the community."} Sorted by rank.</PageHeader>
+      <PageHeader page="players" eyebrow="Roster" title="Players">{items ? `${items.length} players in the community.` : "Everyone in the community."} Sorted by rank.</PageHeader>
       {hidden && <p className="rounded-md border border-heat/30 bg-heat/5 px-4 py-3 text-sm text-muted">Only staff can see this page right now. Turn it on for everyone in Dashboard → Site settings.</p>}
       <div className="flex flex-wrap gap-2">
         <div className="relative min-w-0 flex-1 basis-60"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" /><Input className="pl-9" placeholder="Search name or clan tag" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search players" /></div>
-        <Select aria-label="Region" className="w-auto" value={region} onChange={(e) => setRegion(e.target.value)} options={REGIONS} placeholder="All regions" />
+        <Select aria-label="Region" className="w-auto" value={region} onChange={(e) => setRegion(e.target.value)} options={L.regions} placeholder="All regions" />
       </div>
       {items === null ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><SkeletonGrid n={8} h="h-40" /></div>
         : list.length === 0 ? <EmptyState title="No players found" />

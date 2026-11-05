@@ -324,6 +324,25 @@ create table if not exists public.post_comments (
 );
 create index if not exists post_comments_post on public.post_comments (post_id, created_at);
 
+-- ---------- Gunsmith data (attachment names in in-game order) ----------
+-- One row per weapon, or one per class as a fallback. `slots` holds 9 lists, one per Gunsmith
+-- slot, each listing that slot's attachments in the order the game shows them (A, B, C...).
+create table if not exists public.gunsmith_data (
+  id         serial primary key,
+  weapon_id  int unique references public.weapons (id) on delete cascade,
+  category   text unique check (category in ('Assault rifle','SMG','Sniper','Marksman','LMG','Shotgun','Pistol')),
+  slots      jsonb not null default '[]'::jsonb check (jsonb_typeof(slots) = 'array' and jsonb_array_length(slots) <= 9 and pg_column_size(slots) <= 20000),
+  updated_at timestamptz not null default now(),
+  check ((weapon_id is null) <> (category is null))
+);
+
+-- ---------- Editable site text (admin "Site content" page) ----------
+create table if not exists public.site_content (
+  key        text primary key check (key ~ '^[a-z0-9_.]{1,60}$'),
+  value      jsonb not null check (pg_column_size(value) <= 20000),
+  updated_at timestamptz not null default now()
+);
+
 -- =====================================================================
 -- Integrity triggers
 -- =====================================================================
@@ -583,7 +602,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['profiles','site_settings','weapons','loadouts','loadout_votes','loadout_codes','code_reports',
-                           'tier_list','clans','lfg_posts','clips','clip_votes','tournaments','tournament_entries','polls','poll_votes','dmz_posts','posts','post_votes','post_comments'] loop
+                           'tier_list','clans','lfg_posts','clips','clip_votes','tournaments','tournament_entries','polls','poll_votes','dmz_posts','posts','post_votes','post_comments','gunsmith_data','site_content'] loop
     execute format('alter table public.%I enable row level security', t);
   end loop;
 end $$;
@@ -600,6 +619,16 @@ end $$;
 -- profiles
 create policy "profiles read"   on public.profiles for select using (true);
 create policy "profiles update" on public.profiles for update using ((id = auth.uid() and public.is_active()) or public.is_admin()) with check ((id = auth.uid() and public.is_active()) or public.is_admin());
+
+-- gunsmith data: staff; site content: admins
+create policy "gunsmith read"   on public.gunsmith_data for select using (true);
+create policy "gunsmith insert" on public.gunsmith_data for insert with check (public.is_staff());
+create policy "gunsmith update" on public.gunsmith_data for update using (public.is_staff()) with check (public.is_staff());
+create policy "gunsmith delete" on public.gunsmith_data for delete using (public.is_staff());
+create policy "content read"    on public.site_content for select using (true);
+create policy "content insert"  on public.site_content for insert with check (public.is_admin());
+create policy "content update"  on public.site_content for update using (public.is_admin()) with check (public.is_admin());
+create policy "content delete"  on public.site_content for delete using (public.is_admin());
 
 -- site settings / tier list / weapons
 create policy "settings read"   on public.site_settings for select using (true);

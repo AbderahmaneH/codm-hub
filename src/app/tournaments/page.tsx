@@ -24,7 +24,7 @@ export default function TournamentsPage() {
 
   return (
     <div className="wrap flex flex-col gap-8 py-12">
-      <PageHeader eyebrow="Compete" title="Tournaments">Community tournaments and scrim nights. Register your team before sign-ups close.</PageHeader>
+      <PageHeader page="tournaments" eyebrow="Compete" title="Tournaments">Community tournaments and scrim nights. Register your team before sign-ups close.</PageHeader>
       {!user && <LoginPrompt action="register your team" />}
       {items === null ? <div className="flex flex-col gap-4"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
         : items.length === 0 ? <EmptyState title="No tournaments yet">Community tournaments will be announced here.</EmptyState>

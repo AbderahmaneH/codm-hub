@@ -1,11 +1,11 @@
 "use client";
 
+import { useLists } from "@/lib/hooks";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useAuth } from "@/components/AuthProvider";
 import { Button, Chip, Field, Input, PageHeader, Select, Skeleton, Textarea } from "@/components/ui";
-import { RANKS, REGIONS } from "@/lib/constants";
 import { friendlyError } from "@/lib/utils";
 import { SOCIALS, SocialLinks, cleanHandle } from "@/components/Socials";
 import type { Socials } from "@/lib/types";
@@ -13,6 +13,7 @@ import type { Socials } from "@/lib/types";
 const NO_SOCIALS: Record<keyof Socials, string> = { tiktok: "", youtube: "", instagram: "", twitch: "", x_handle: "", discord: "" };
 
 export default function ProfilePage() {
+  const L = useLists();
   const { user, profile, refreshProfile, loading } = useAuth();
   const [f, setF] = useState({ username: "", ign: "", codm_uid: "", rank: "", region: "", main_mode: "", main_weapon: "", clan_tag: "", bio: "" });
   const [busy, setBusy] = useState(false);
@@ -56,8 +57,8 @@ export default function ProfilePage() {
           <Field label="Username"><Input required maxLength={20} value={f.username} onChange={set("username")} /></Field>
           <Field label="In-game name"><Input maxLength={24} value={f.ign} onChange={set("ign")} /></Field>
           <Field label="CODM UID (optional)" hint="Numbers only. Shown publicly so friends can add you."><Input inputMode="numeric" maxLength={24} value={f.codm_uid} onChange={set("codm_uid")} /></Field>
-          <Field label="Rank"><Select options={RANKS} placeholder="Choose rank" value={f.rank} onChange={set("rank")} /></Field>
-          <Field label="Region"><Select options={REGIONS} placeholder="Choose region" value={f.region} onChange={set("region")} /></Field>
+          <Field label="Rank"><Select options={L.ranks} placeholder="Choose rank" value={f.rank} onChange={set("rank")} /></Field>
+          <Field label="Region"><Select options={L.regions} placeholder="Choose region" value={f.region} onChange={set("region")} /></Field>
           <Field label="Main mode"><Select options={["Multiplayer", "Battle Royale", "Both"]} placeholder="Choose mode" value={f.main_mode} onChange={set("main_mode")} /></Field>
           <Field label="Main weapon"><Input maxLength={30} value={f.main_weapon} onChange={set("main_weapon")} /></Field>
           <Field label="Clan tag"><Input maxLength={8} className="uppercase" value={f.clan_tag} onChange={set("clan_tag")} /></Field>

@@ -7,6 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { useAuth } from "./AuthProvider";
 import { Button, Chip, ConfirmButton, Input } from "./ui";
 import { TikTokIcon } from "./Socials";
+import { Countdown } from "./Live";
 import type { Tournament } from "@/lib/types";
 import { friendlyError } from "@/lib/utils";
 
@@ -52,6 +53,7 @@ export function TournamentCard({ t, compact, onChange }: { t: Tournament; compac
       </div>
       <h3 className={`h-display ${compact ? "text-2xl" : "text-3xl"}`}>{t.name}</h3>
       {t.host && <HostBadge t={t} />}
+      {t.starts_at && t.status !== "finished" && <Countdown to={t.starts_at} className="flex flex-wrap items-center" />}
       <dl className="grid gap-3 text-sm sm:grid-cols-3">
         <div className="flex items-center gap-2"><CalendarClock className="h-4 w-4 text-accent" /><dd>{t.starts_at ? new Date(t.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Date TBA"}</dd></div>
         <div className="flex items-center gap-2"><Users className="h-4 w-4 text-accent" /><dd className="tabular">{entries.length}/{t.slots} teams</dd></div>

@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo, useNav } from "./Navbar";
-import { useSite } from "./SiteProvider";
+import { useContent, useSite } from "./SiteProvider";
 import { safeHttpUrl } from "@/lib/utils";
 
 export function Footer() {
   const pathname = usePathname();
   const site = useSite();
   const nav = useNav();
+  const content = useContent();
   if (pathname.startsWith("/admin")) return null;
   const discord = safeHttpUrl(site.discord_url);
   return (
@@ -25,7 +26,7 @@ export function Footer() {
         </nav>
       </div>
       <div className="border-t border-line">
-        <p className="wrap py-5 text-xs text-muted">Fan-made community site. Not affiliated with or endorsed by Activision or TiMi Studio Group. Call of Duty is a trademark of Activision Publishing, Inc.</p>
+        <p className="wrap py-5 text-xs text-muted">{content.text("footer.disclaimer")}</p>
       </div>
     </footer>
   );

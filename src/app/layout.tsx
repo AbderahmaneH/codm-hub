@@ -8,8 +8,10 @@ import { DEFAULT_SITE } from "@/lib/constants";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { HitMarkers, MobileTabBar, ScrollProgress } from "@/components/Fx";
+import { LiveBanner } from "@/components/Live";
 import { supabasePublic } from "@/lib/supabase/public";
 import type { SiteSettings } from "@/lib/types";
+import type { ContentMap } from "@/lib/content";
 
 // Self-hosted from @fontsource: no build-time download and no request to Google from visitors' browsers
 const display = localFont({
@@ -34,6 +36,16 @@ const mono = localFont({
 });
 
 export const revalidate = 60;
+
+async function getContent(): Promise<ContentMap> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return {};
+  try {
+    const { data } = await supabasePublic().from("site_content").select("key, value");
+    return Object.fromEntries(((data as { key: string; value: unknown }[]) ?? []).map((r) => [r.key, r.value]));
+  } catch {
+    return {};
+  }
+}
 
 async function getSite(): Promise<SiteSettings> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return DEFAULT_SITE;
@@ -60,14 +72,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: "#0b0e0a", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const site = await getSite();
+  const [site, content] = await Promise.all([getSite(), getContent()]);
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <body className="font-body">
-        <SiteProvider value={site}>
+        <SiteProvider value={site} content={content}>
           <AuthProvider>
             <ScrollProgress />
             <Navbar />
+            <LiveBanner />
             <main className="min-h-[70dvh]">{children}</main>
             <Footer />
             <MobileTabBar />
