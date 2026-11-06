@@ -45,12 +45,23 @@ export interface Knowledge {
 export const EMPTY_KNOWLEDGE: Knowledge = { learned: new Map(), codeCount: new Map(), byWeapon: new Map(), byClass: new Map(), countsByWeapon: new Map(), countsByClass: new Map() };
 
 const prefix = (name: string) => name.toUpperCase().replace(/\s+/g, "");
-const CODE_RE = /^(.+)-((?:[1-9][A-Z])+)$/;
+/**
+ * Option 1-26 is A-Z. Guns with more options continue with two-digit numbers: option 27 is "10",
+ * 28 is "11" and so on (checked in-game). A pair is a slot digit plus one letter or two digits.
+ */
+export const MAX_OPTIONS = 116; // "99"
+export const optionCode = (n: number) => (n <= 26 ? String.fromCharCode(64 + n) : String(n - 17));
+const parseOption = (t: string) => (/^[A-Z]$/.test(t) ? t.charCodeAt(0) - 64 : Number(t) + 17);
+/** "A–F", or "A–Z, 10–12" past the alphabet. */
+export const optionRange = (n: number) => (n <= 0 ? "—" : n === 1 ? "A" : n <= 26 ? `A–${optionCode(n)}` : n === 27 ? "A–Z, 10" : `A–Z, 10–${optionCode(n)}`);
+
+const PAIR = "[1-9](?:[A-Z]|[1-9][0-9])";
+const CODE_RE = new RegExp(`^(.+)-((?:${PAIR})+)$`);
 
 function parsePairs(code: string) {
   const m = code.trim().toUpperCase().replace(/\s+/g, "").match(CODE_RE);
   if (!m) return null;
-  const pairs = Array.from(m[2].matchAll(/([1-9])([A-Z])/g)).map(([, s, l]) => ({ slot: Number(s) - 1, letter: l.charCodeAt(0) - 64 }));
+  const pairs = Array.from(m[2].matchAll(/([1-9])([A-Z]|[1-9][0-9])/g)).map(([, s, t]) => ({ slot: Number(s) - 1, letter: parseOption(t) }));
   return { prefix: m[1], pairs };
 }
 
@@ -69,7 +80,7 @@ export function buildKnowledge(codes: { code: string; weapon_id: number }[], row
     if (r.weapon_id) k.byWeapon.set(r.weapon_id, slots);
     else if (r.category) k.byClass.set(r.category, slots);
     if (Array.isArray(r.counts) && r.counts.length === SLOT_COUNT) {
-      const counts = r.counts.map((n) => Math.max(0, Math.min(26, Math.floor(Number(n) || 0))));
+      const counts = r.counts.map((n) => Math.max(0, Math.min(MAX_OPTIONS, Math.floor(Number(n) || 0))));
       if (r.weapon_id) k.countsByWeapon.set(r.weapon_id, counts);
       else if (r.category) k.countsByClass.set(r.category, counts);
     }
@@ -161,7 +172,7 @@ export function pairSource(k: Knowledge, b: Build, s: number): Source {
 
 /** Gunsmith code, e.g. KRM-262-1C2C5E6A9A. */
 export function encodeBuild(b: Build) {
-  const pairs = b.picks.map((p, i) => (p ? `${i + 1}${String.fromCharCode(64 + p)}` : "")).join("");
+  const pairs = b.picks.map((p, i) => (p ? `${i + 1}${optionCode(p)}` : "")).join("");
   return `${prefix(b.weapon.name)}-${pairs}`;
 }
 

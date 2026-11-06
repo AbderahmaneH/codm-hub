@@ -9,12 +9,12 @@ import { AdminHeader } from "@/components/admin/AdminShell";
 import { useContent } from "@/components/SiteProvider";
 import { Button, Chip, ConfirmButton, Input, Select, Skeleton, Textarea } from "@/components/ui";
 import { useKnowledge, useWeapons } from "@/lib/hooks";
-import { DEFAULT_SLOT_NAMES, ROLLABLE, SLOT_COUNT } from "@/lib/builds";
+import { DEFAULT_SLOT_NAMES, MAX_OPTIONS, ROLLABLE, SLOT_COUNT, optionCode, optionRange } from "@/lib/builds";
 import type { Weapon } from "@/lib/types";
 import { cn, friendlyError } from "@/lib/utils";
 
 const zeros = () => Array(SLOT_COUNT).fill(0) as number[];
-const letters = (n: number) => (n <= 0 ? "—" : n === 1 ? "A" : `A–${String.fromCharCode(64 + n)}`);
+const letters = optionRange;
 
 /** Target is a weapon id, or "class:<name>" for the class-wide fallback. */
 type Target = { kind: "weapon"; weapon: Weapon } | { kind: "class"; category: string };
@@ -108,7 +108,7 @@ function Editor({ target, k, slotNames, rollable, onBack, onSaved }: {
 
   useEffect(() => { window.scrollTo({ top: 0 }); }, []);
 
-  const bump = (i: number, d: number) => setCounts((c) => c.map((n, j) => (j === i ? Math.max(0, Math.min(26, n + d)) : n)));
+  const bump = (i: number, d: number) => setCounts((c) => c.map((n, j) => (j === i ? Math.max(0, Math.min(MAX_OPTIONS, n + d)) : n)));
 
   function copy(id: string) {
     setCopyFrom(id);
@@ -139,13 +139,13 @@ function Editor({ target, k, slotNames, rollable, onBack, onSaved }: {
   }
 
   const others = rollable.filter((x) => x.id !== w?.id && k.countsByWeapon.has(x.id) && (!w || x.category === w.category));
-  const example = counts.map((n, i) => (n ? `${i + 1}${String.fromCharCode(64 + Math.min(n, 3))}` : "")).filter(Boolean).slice(0, 5).join("");
+  const example = counts.map((n, i) => (n ? `${i + 1}${optionCode(n)}` : "")).filter(Boolean).slice(0, 5).join("");
 
   return (
     <div className="max-w-3xl pb-28">
       <button onClick={onBack} className="mb-3 font-mono text-xs uppercase tracking-[.14em] text-muted hover:text-accent">← All guns</button>
       <AdminHeader title={title}>
-        Tap + / − to set how many options each slot has. 0 means the gun doesn&apos;t have that slot. In the code, slot 1 is the first pair (1A), slot 9 the last.
+        Tap + / − or type how many options each slot has. 0 means the gun doesn&apos;t have that slot. Past Z the game counts on with numbers (27th option = 10). In the code, slot 1 is the first pair (1A), slot 9 the last.
       </AdminHeader>
 
       {others.length > 0 && (
@@ -167,14 +167,17 @@ function Editor({ target, k, slotNames, rollable, onBack, onSaved }: {
                   <p className="truncate font-semibold">{slotNames[i]}</p>
                   <p className="font-mono text-xs text-muted">
                     {n ? <>Letters <span className="text-accent">{letters(n)}</span></> : "Not on this gun"}
-                    {seen?.size ? <span className="text-good"> · seen in codes: {[...seen].sort((a, b) => a - b).map((x) => String.fromCharCode(64 + x)).join("")}</span> : null}
+                    {seen?.size ? <span className="text-good"> · seen in codes: {[...seen].sort((a, b) => a - b).map((x) => optionCode(x)).join(" ")}</span> : null}
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
                   <button type="button" onClick={() => bump(i, -1)} disabled={n === 0} aria-label={`Fewer options for slot ${i + 1}`}
                     className="grid h-11 w-11 place-items-center rounded border border-line text-fg active:scale-95 disabled:opacity-30"><Minus className="h-5 w-5" /></button>
-                  <motion.span key={n} initial={{ scale: 1.3 }} animate={{ scale: 1 }} className="w-8 text-center font-mono text-xl tabular">{n}</motion.span>
-                  <button type="button" onClick={() => bump(i, 1)} disabled={n >= 26} aria-label={`More options for slot ${i + 1}`}
+                  <input type="number" inputMode="numeric" min={0} max={MAX_OPTIONS} value={n} aria-label={`Options in slot ${i + 1}`}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => { const v = Math.max(0, Math.min(MAX_OPTIONS, Math.floor(Number(e.target.value) || 0))); setCounts((c) => c.map((x, j) => (j === i ? v : x))); }}
+                    className="h-11 w-12 rounded border border-line bg-bg text-center font-mono text-lg tabular [appearance:textfield] focus:border-accent focus:outline-none [&::-webkit-inner-spin-button]:appearance-none" />
+                  <button type="button" onClick={() => bump(i, 1)} disabled={n >= MAX_OPTIONS} aria-label={`More options for slot ${i + 1}`}
                     className="grid h-11 w-11 place-items-center rounded border border-accent/60 bg-accent/10 text-accent active:scale-95 disabled:opacity-30"><Plus className="h-5 w-5" /></button>
                 </div>
               </div>
@@ -188,7 +191,7 @@ function Editor({ target, k, slotNames, rollable, onBack, onSaved }: {
                     {openNames === i && (
                       <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                         <Textarea rows={Math.min(8, n)} className="mt-2 font-mono text-sm" spellCheck={false} value={names[i]}
-                          placeholder={Array.from({ length: Math.min(n, 3) }, (_, j) => `${String.fromCharCode(65 + j)}: attachment name`).join("\n")}
+                          placeholder={Array.from({ length: Math.min(n, 3) }, (_, j) => `${optionCode(j + 1)}: attachment name`).join("\n")}
                           onChange={(e) => setNames(names.map((t, j) => (j === i ? e.target.value : t)))} aria-label={`Names for slot ${i + 1}`} />
                         <p className="mt-1 text-[11px] text-muted">One per line, top to bottom as in the game. Shown to players instead of &quot;Option C&quot;.</p>
                       </motion.div>

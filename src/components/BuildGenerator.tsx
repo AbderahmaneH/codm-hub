@@ -10,7 +10,7 @@ import { Scramble } from "@/components/Fx";
 import { useContent, useSite } from "@/components/SiteProvider";
 import { useKnowledge, useWeapons } from "@/lib/hooks";
 import {
-  DEFAULT_SLOT_NAMES, MAX_ATTACHMENTS, ROLLABLE, SLOT_COUNT, attachmentName, confidence, decodeBuild, encodeBuild, pairSource, rerollSlot, rollBuild, trustedSlots, type Build, type Knowledge,
+  DEFAULT_SLOT_NAMES, MAX_ATTACHMENTS, ROLLABLE, optionCode, SLOT_COUNT, attachmentName, confidence, decodeBuild, encodeBuild, pairSource, rerollSlot, rollBuild, trustedSlots, type Build, type Knowledge,
 } from "@/lib/builds";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +19,7 @@ type Phase = "idle" | "scan" | "lock" | "done";
 /** Short haptic tap on phones that support it. */
 export const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* not supported */ } };
 
-const letter = (n: number) => String.fromCharCode(64 + n);
+const letter = optionCode;
 
 export function BuildGenerator() {
   const { weapons } = useWeapons();
