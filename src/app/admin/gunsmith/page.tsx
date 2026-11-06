@@ -9,7 +9,7 @@ import { AdminHeader } from "@/components/admin/AdminShell";
 import { useContent } from "@/components/SiteProvider";
 import { Button, Chip, ConfirmButton, Input, Select, Skeleton, Textarea } from "@/components/ui";
 import { useKnowledge, useWeapons } from "@/lib/hooks";
-import { DEFAULT_SLOT_NAMES, MAX_OPTIONS, ROLLABLE, SLOT_COUNT, optionCode, optionRange } from "@/lib/builds";
+import { DEFAULT_SLOT_NAMES, codePrefix, MAX_OPTIONS, ROLLABLE, SLOT_COUNT, optionCode, optionRange } from "@/lib/builds";
 import type { Weapon } from "@/lib/types";
 import { cn, friendlyError } from "@/lib/utils";
 
@@ -209,7 +209,7 @@ function Editor({ target, k, slotNames, rollable, onBack, onSaved }: {
         <div className="mx-auto flex max-w-3xl items-center gap-2">
           <div className="min-w-0 flex-1">
             <p className="label">Example code</p>
-            <p className="truncate font-mono text-sm text-accent">{example ? `${w ? w.name.toUpperCase().replace(/\s+/g, "") : "GUN"}-${example}` : "Set at least one slot"}</p>
+            <p className="truncate font-mono text-sm text-accent">{example ? `${w ? codePrefix(w.name) : "GUN"}-${example}` : "Set at least one slot"}</p>
           </div>
           {(existingCounts || existingNames) && <ConfirmButton onConfirm={remove}><Trash2 className="h-4 w-4" /></ConfirmButton>}
           <Button onClick={save} loading={busy} disabled={!counts.some(Boolean)}><Save className="h-4 w-4" />Save</Button>

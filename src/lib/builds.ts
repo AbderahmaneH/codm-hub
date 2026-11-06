@@ -44,7 +44,10 @@ export interface Knowledge {
 
 export const EMPTY_KNOWLEDGE: Knowledge = { learned: new Map(), codeCount: new Map(), byWeapon: new Map(), byClass: new Map(), countsByWeapon: new Map(), countsByClass: new Map() };
 
-const prefix = (name: string) => name.toUpperCase().replace(/\s+/g, "");
+/** Code prefix is the gun name in capitals, spaces kept (the game is space sensitive): "MAC 10" -> "MAC 10". */
+export const codePrefix = (name: string) => name.trim().toUpperCase().replace(/\s+/g, " ");
+/** Loose key for matching, so older codes saved without spaces still load. */
+const looseKey = (name: string) => name.toUpperCase().replace(/\s+/g, "");
 /**
  * Option 1-26 is A-Z. Guns with more options continue with two-digit numbers: option 27 is "10",
  * 28 is "11" and so on (checked in-game). A pair is a slot digit plus one letter or two digits.
@@ -59,7 +62,10 @@ const PAIR = "[1-9](?:[A-Z]|[1-9][0-9])";
 const CODE_RE = new RegExp(`^(.+)-((?:${PAIR})+)$`);
 
 function parsePairs(code: string) {
-  const m = code.trim().toUpperCase().replace(/\s+/g, "").match(CODE_RE);
+  const clean = code.trim().toUpperCase().replace(/\s+/g, " ");
+  // pairs are the part after the last "-", spaces there don't matter
+  const cut = clean.lastIndexOf("-");
+  const m = cut < 0 ? null : `${clean.slice(0, cut).trim()}-${clean.slice(cut + 1).replace(/ /g, "")}`.match(CODE_RE);
   if (!m) return null;
   const pairs = Array.from(m[2].matchAll(/([1-9])([A-Z]|[1-9][0-9])/g)).map(([, s, t]) => ({ slot: Number(s) - 1, letter: parseOption(t) }));
   return { prefix: m[1], pairs };
@@ -173,14 +179,14 @@ export function pairSource(k: Knowledge, b: Build, s: number): Source {
 /** Gunsmith code, e.g. KRM-262-1C2C5E6A9A. */
 export function encodeBuild(b: Build) {
   const pairs = b.picks.map((p, i) => (p ? `${i + 1}${optionCode(p)}` : "")).join("");
-  return `${prefix(b.weapon.name)}-${pairs}`;
+  return `${codePrefix(b.weapon.name)}-${pairs}`;
 }
 
 /** Reads any well-formed code, including real ones from the game. */
 export function decodeBuild(code: string, weapons: Weapon[]): Build | null {
   const parsed = parsePairs(code);
   if (!parsed) return null;
-  const weapon = weapons.find((w) => prefix(w.name) === parsed.prefix);
+  const weapon = weapons.find((w) => codePrefix(w.name) === parsed.prefix) ?? weapons.find((w) => looseKey(w.name) === looseKey(parsed.prefix));
   if (!weapon) return null;
   const picks = Array(SLOT_COUNT).fill(0);
   for (const { slot, letter } of parsed.pairs) {

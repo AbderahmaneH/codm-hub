@@ -93,7 +93,7 @@ export function BuildGenerator() {
 
   const toggleLock = (i: number) => setLocked((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; });
   const code = build ? encodeBuild(build) : "";
-  const link = typeof window !== "undefined" && code ? `${window.location.origin}/generator?build=${code}` : "";
+  const link = typeof window !== "undefined" && code ? `${window.location.origin}/generator?build=${encodeURIComponent(code)}` : "";
   const weaponOpts = (f.strict ? proven : rollable).filter((w) => !f.category || w.category === f.category).map((w) => ({ value: String(w.id), label: w.name }));
   const busy = phase === "scan" || phase === "lock";
   const slots = build ? build.picks.map((pick, i) => ({ i, pick })).filter((x) => x.pick > 0) : [];
